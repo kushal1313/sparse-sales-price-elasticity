@@ -9,7 +9,7 @@ install:            ## install dependencies (CPU torch)
 test:               ## unit tests incl. leakage tests
 	$(PY) -m pytest -q tests
 
-quick:              ## ~3 min smoke run of the whole pipeline
+quick:              ## ~3 min smoke run of the whole pipeline (writes to artifacts_quick/, full results untouched)
 	$(PY) -m elasticity.cli sweep --quick
 
 sweep:              ## full experiment: 5 sparsity levels x 7 models (~45-60 min on a laptop CPU)

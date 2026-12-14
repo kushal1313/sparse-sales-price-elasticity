@@ -21,7 +21,7 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 P = Path(__file__).resolve().parent
-OUT = P / "Behavioral_Elasticity_Transformer_IEEE.docx"
+OUT = P / "Transformer_Price_Elasticity_Sparse_Sales_IEEE.docx"
 FONT = "Times New Roman"
 ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
 
@@ -166,7 +166,7 @@ for key, n in sorted(cites.items(), key=lambda kv: kv[1]):
 # ---------------------------------------------------------------- 4. pandoc
 bios = re.sub(r"(?<!\\)%[^\n]*", "", inp("bios.tex")).replace(r"\section*{Author Biographies}", "")
 tex = (r"\documentclass{article}\usepackage{amsmath,amssymb,booktabs,graphicx}\begin{document}" + "\n" + front + body
-       + "\n\\section*{REFERENCES}\n\nREFSMARK\n\n\\section*{AUTHOR BIOGRAPHIES}\n" + bios + "\n\\end{document}")
+       + "\n\\section*{REFERENCES}\n\nREFSMARK\n\n\\end{document}")
 (P / "build").mkdir(exist_ok=True)
 (P / "build" / "flat.tex").write_text(tex)
 subprocess.run(["pandoc", "build/flat.tex", "-f", "latex", "-t", "docx", "-o", "build/raw.docx", "--resource-path", str(P)],

@@ -23,7 +23,7 @@ p = pd.read_csv(RES / "pricing.csv")
 t = pd.read_csv(RES / "target_quality.csv")
 sd = pd.read_csv(RES / "seeds.csv")
 tests = json.loads((RES / "seed_tests.json").read_text())["tests"]
-TEXT = "".join((ROOT / "paper" / f).read_text() for f in ("abstract.tex", "sec_method.tex", "sec_results.tex", "seeds_text.tex"))
+TEXT = "".join((ROOT / "paper" / f).read_text() for f in ("abstract.tex", "sec_method.tex", "sec_results.tex"))
 
 A = m[m.subset == "all"]
 C = m[m.subset != "all"]

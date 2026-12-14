@@ -141,6 +141,26 @@ def table_pricing(levels):
         "\n\\bottomrule\\end{tabular}\\end{table*}\n")
 
 
+def table_pricing_compact(levels):
+    p = pd.read_csv(RES / "pricing.csv")
+    p = p[p.objective == "revenue"]
+    show = [levels[0], levels[-2], levels[-1]]
+    rows = []
+    for k in ORDER:
+        cells = []
+        for s in show:
+            r = p[(p.model == k) & (p.sparsity == s)]
+            cells += [f"{r.oracle_capture_pct.iloc[0]:.0f}", f"{r.harmful_pct.iloc[0]:.0f}"]
+        rows.append(f"{NAMES[k].replace(' (ours)', '').replace('Transformer + pretrain', 'Transf. + pretrain')} & " + " & ".join(cells) + r" \\")
+    grp = " & ".join(f"\\multicolumn{{2}}{{c}}{{{int(s * 100)}\\%}}" for s in show)
+    (OUT / "pricing_compact.tex").write_text(
+        "\\begin{table}[!t]\\centering\\caption{Pricing backtest under the true demand curves (revenue, one $\\pm10\\%$ step): "
+        "Cap.\\ = share of the oracle's uplift captured (\\%), Harm = share of price moves that lost revenue (\\%), by traffic level.}"
+        "\\label{tab:pricing}\n\\resizebox{\\columnwidth}{!}{\\begin{tabular}{lcccccc}\\toprule\n"
+        f" & {grp} \\\\\n Model & " + " & ".join(["Cap. & Harm"] * len(show)) + " \\\\\\midrule\n" + "\n".join(rows) +
+        "\n\\bottomrule\\end{tabular}}\\end{table}\n")
+
+
 def table_seeds(rng):
     f = RES / "seeds.csv"
     if not f.exists():
@@ -224,6 +244,7 @@ def main():
     table_cold(levels)
     table_targets(levels)
     table_pricing(levels)
+    table_pricing_compact(levels)
     table_sim()
     st = table_seeds(rng)
     if st:

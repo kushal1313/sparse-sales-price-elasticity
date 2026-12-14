@@ -103,8 +103,8 @@ with tab1:
         f.update_xaxes(title="Price change (%)")
         st.plotly_chart(f, width="stretch")
         y = 100 * ((1 + chg / 100) ** (1 - e) - 1)
-        st.write(f"At **{chg:+d}%** price, expected revenue change **{y:+.1f}%** "
-                 f"(range {100 * ((1 + chg / 100) ** (1 - hi) - 1):+.1f}% to {100 * ((1 + chg / 100) ** (1 - lo) - 1):+.1f}%).")
+        r1, r2 = sorted([100 * ((1 + chg / 100) ** (1 - hi) - 1), 100 * ((1 + chg / 100) ** (1 - lo) - 1)])
+        st.write(f"At **{chg:+d}%** price, expected revenue change **{y:+.1f}%** (range {r1:+.1f}% to {r2:+.1f}%).")
 
 with tab2:
     res = ARTIFACTS / "results"

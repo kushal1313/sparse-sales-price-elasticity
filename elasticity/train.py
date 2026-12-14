@@ -158,7 +158,7 @@ class SeqTrainer:
     def load(cls, path: Path) -> "SeqTrainer":
         meta = json.loads((path / "meta.json").read_text())
         tr = cls(meta["kind"], meta["n_cat"], TrainConfig(**meta["cfg"]), Scaler.from_state(meta["scaler"]))
-        tr.model.load_state_dict(torch.load(path / "model.pt", map_location="cpu"))
+        tr.model.load_state_dict(torch.load(path / "model.pt", map_location="cpu", weights_only=True))
         tr.model.eval()
         tr.history = meta.get("history", [])
         return tr

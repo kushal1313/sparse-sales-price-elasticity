@@ -45,9 +45,12 @@ def main(argv=None):
         if a.quick:
             e = replace(e, sparsity_levels=(1.0, 0.1), sim=replace(e.sim, n_products=400, n_days=120),
                         train=replace(e.train, epochs=2, mc_samples=3))
-        run_sweep(e, demo_sparsity=0.1)
+        # quick runs write to their own folder so they never overwrite the full results used by the paper
+        out = ARTIFACTS.parent / "artifacts_quick" if a.quick else ARTIFACTS
+        run_sweep(e, out=out, demo_sparsity=0.1)
         from .report import make_report
-        make_report()
+        make_report(out)
+        print(f"results -> {out}")
 
     elif a.cmd == "report":
         from .report import make_report

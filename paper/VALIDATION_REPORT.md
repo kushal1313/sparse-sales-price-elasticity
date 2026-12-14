@@ -1,4 +1,4 @@
-# Validation Report: "Behavioral Sequence Transformers for Price Elasticity Estimation Under Sparse Sales"
+# Validation Report: "Transformer-Based Dynamic Price Elasticity Modeling With Customer Behavioral Signals Under Sparse Sales"
 
 Batch A10-04, Dept. of CSE, Mohan Babu University. Report date: 14 Dec 2026.
 Every check below is reproducible with the scripts in this folder.
@@ -18,10 +18,10 @@ Every check below is reproducible with the scripts in this folder.
 environment cannot access those databases. The checks above make a high similarity score very unlikely.
 AI assistance is disclosed in the Acknowledgment, as IEEE policy requires.
 
-## 2. Reference verification (27 references)
+## 2. Reference verification (23 references in the 6-page version)
 
 Each reference was checked against an external source (publisher page, DOI record, arXiv, DBLP/ACL Anthology,
-RePEc or PMLR) for authors, title, venue, volume, issue, pages and year. All 27 match.
+RePEc or PMLR) for authors, title, venue, volume, issue, pages and year. All match.
 The base paper was verified from its PDF.
 Five references were added after the literature check because a reviewer would expect them:
 Safonov (2024), Bach et al. (2025), Garg et al. (2026), Amano et al. (CEPR DP16933) and Martínez-de-Albéniz et al. (POM 2020).
@@ -38,13 +38,15 @@ counts. Checking found and fixed these:
 
 ## 4. IEEE formatting (`python paper/format_audit.py` → 40/40 pass)
 
+Length: **5 pages** in Word (limit 6), with body text kept at IEEE's 10 pt. The length was met by cutting content, not by shrinking type or margins.
+
 - **Page:** US Letter; margins 0.75 in top/bottom and 0.625 in sides; single-column title block; two-column body with a 0.25 in gap; full-width wide figure and tables.
 - **Type:** Times New Roman throughout; title 22 pt; body 10 pt; captions and references 8 pt.
-- **Headings:** Roman-numbered upper-case sections; subsection letters restart in each section; unnumbered end matter (Data and Code Availability, Acknowledgment, References, Author Biographies).
+- **Headings:** Roman-numbered upper-case sections; subsection letters restart in each section; unnumbered end matter (Data and Code Availability, Acknowledgment, References).
 - **Abstract and index terms:** 249 words with no citations or equations; 9 index terms in alphabetical order.
-- **Tables:** 8 tables numbered in order, each cited in the text before it appears; captions above; booktabs rules with no vertical lines.
+- **Tables:** 3 tables numbered in order, each cited in the text before it appears; captions above; booktabs rules with no vertical lines.
 - **Figures:** 2 figures numbered in order and cited; captions below; at least 300 dpi (427 and 389 dpi).
-- **Equations:** 11 native Word equations, numbered (1)–(11); all equation references resolve.
+- **Equations:** 4 native Word equations, numbered (1)–(4); all equation references resolve.
 - **References:** IEEE style, numbered in order of first citation; every one cited.
 - **Hygiene:** no leftover LaTeX or build markers; no stray paragraphs; American spelling; spell-check clean.
 
@@ -55,4 +57,4 @@ counts. Checking found and fixed these:
 ## 6. Recommended before journal submission
 - Run `make rees46` and add a short real-data subsection; reviewers will ask for one.
 - Add conformal calibration of the uncertainty intervals and a class-balanced loss (both are listed as limitations in the paper).
-- For IEEE Access: paste the sections into the official IEEE Access Word template and add author photographs. Content and numbering are already in IEEE Access style.
+- The 6-page version suits IEEE conferences. A journal version (e.g., IEEE Access) would need author biographies with photos and can restore the detail cut for length.

@@ -14,3 +14,10 @@ paper/*.blg
 paper/*.log
 paper/*.out
 paper/build/
+
+# superseded 9-page paper drafts
+paper/Behavioral_Elasticity_Transformer_IEEE.*
+paper/preview.pdf
+
+# smoke-test output
+artifacts_quick/

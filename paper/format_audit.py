@@ -9,7 +9,7 @@ from docx.oxml.ns import qn
 from PIL import Image
 
 P = Path(__file__).resolve().parent
-doc = Document(P / "Behavioral_Elasticity_Transformer_IEEE.docx")
+doc = Document(P / "Transformer_Price_Elasticity_Sparse_Sales_IEEE.docx")
 body = doc.element.body
 res = []
 
@@ -55,7 +55,7 @@ h1 = [p.text for p in paras if p.style.name == "Heading 1"]
 num = [h for h in h1 if re.match(r"^[IVX]+\. ", h)]
 rn = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 rule("Section headings Roman-numbered in sequence, upper case", [h.split(".")[0] for h in num] == rn[:len(num)] and all(h == h.upper() for h in h1), str(h1))
-rule("Unnumbered end matter present", all(x in h1 for x in ("DATA AND CODE AVAILABILITY", "ACKNOWLEDGMENT", "REFERENCES", "AUTHOR BIOGRAPHIES")))
+rule("Unnumbered end matter present (Data/Code, Acknowledgment, References)", all(x in h1 for x in ("DATA AND CODE AVAILABILITY", "ACKNOWLEDGMENT", "REFERENCES")))
 ok, cur = True, []
 for p in paras:
     if p.style.name == "Heading 1":

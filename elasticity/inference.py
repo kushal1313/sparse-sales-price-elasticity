@@ -40,6 +40,8 @@ class Predictor:
         seq = build_sequence(a, mi, t0, self.ecfg)
         ds = Dataset([seq], np.array([[np.log(a["price"][-1]), np.log1p(len(seq)), np.log1p(t0)]], np.float32),
                      np.array([category]), pd.DataFrame([build_flat(a, mi, t0)]), pd.DataFrame())
+        import torch
+        torch.manual_seed(0)  # reproducible MC-dropout interval: same input -> same output
         mu, sd, pr = self.trainer.predict(ds, mc=self.mc)
         price = float(a["price"][-1])
         cost = float(cost if cost is not None else price * 0.6)

@@ -1,124 +1,58 @@
 \section{Introduction}
-\IEEEPARstart{D}{ynamic} pricing adjusts the price of a product in response to demand conditions and is now routine in online retail \cite{talluri2004theory,denboer2015dynamic}. Its central input is the \emph{price elasticity of demand}: the percentage change in demand caused by a one-percent change in price. A retailer that knows elasticity can tell whether a price cut will win enough extra buyers to raise revenue, or whether a price rise will be tolerated.
+\IEEEPARstart{D}{ynamic} pricing adjusts prices in response to demand conditions and is now routine in online retail \cite{denboer2015dynamic}. Its central input is the \emph{price elasticity of demand}: the percentage change in demand caused by a one-percent change in price. Elasticity is usually estimated from sales, by log-log regression or by differentiating a demand-forecasting model \cite{ferreira2016analytics}. Both routes need many observed sales at several price points. New, niche and slow-moving products may sell a handful of units per month, so the sales response to a 10\% price change is lost in noise, and sales-based estimates become unstable or undefined.
 
-Elasticity is conventionally estimated from sales: either by regressing log sales on log price, or by fitting a demand-forecasting model and differentiating it with respect to price \cite{ferreira2016analytics}. Both routes need many observed sales at several price points. Most products in an online catalog do not have them. New, niche and slow-moving items may sell a handful of units per month. For these products a 10\% price change produces a sales response that is indistinguishable from noise, and sales-based estimates are unstable or undefined (zero sales before and after a change).
-
-Recent work applies sequence models to pricing. Guo and Zhang \cite{guo2025dynamic} used LSTM networks trained on historical pricing and customer behavior to balance profitability and customer satisfaction, and reported gains over linear regression and tree models. Their models, however, still predict prices or demand from data-rich histories. They do not address how elasticity should be estimated when sales are sparse, and they do not evaluate estimation error, because true elasticity is never observed in real data.
-
-This paper takes a different route. Before a customer buys, they view the product, add it to a cart, reach checkout and attempt payment. These upstream events are one to two orders of magnitude more frequent than purchases, and each responds to price. We ask whether elasticity can be estimated \emph{directly} from these behavioral signals, without first forecasting sales volume, and whether a Transformer encoder \cite{vaswani2017attention} is a good model for the sparse, irregular event sequences involved.
-
-Answering the question rigorously requires three things that current studies lack: a training label that stays defined when sales are zero, a protocol that prevents the model from seeing the response it is asked to predict, and an evaluation against \emph{known} elasticities. The contributions of this paper are:
+Guo and Zhang \cite{guo2025dynamic} used LSTM networks on pricing and behavior histories to balance profitability and customer satisfaction. Their models still predict prices or demand from data-rich histories, and they do not evaluate estimation error, because true elasticity is never observed in real data. Before a purchase, however, customers view a product, add it to a cart, reach checkout and attempt payment. These upstream events are far more frequent than purchases and each responds to price. We ask whether elasticity can be estimated \emph{directly} from these behavioral signals, and whether a Transformer encoder \cite{vaswani2017attention} suits the sparse, irregular event sequences involved. Our contributions are:
 \begin{enumerate}
-\item A leakage-safe \emph{price-change episode} formulation. Inputs are restricted to behavior before a price change, labels are built from the response after it, and data are split by product.
-\item A label construction for sparse data that combines a market-normalized sales response with a calibrated behavioral \emph{demand score}, and shrinks low-volume estimates toward their category mean.
-\item A multi-task Transformer encoder with continuous-time encoding that outputs an elasticity score, an elastic/neutral/inelastic class and a Monte-Carlo dropout uncertainty interval, coupled to a guarded pricing rule.
-\item A behavioral funnel simulator with ground-truth elasticities and controllable data sparsity. It enables the first evaluation, to our knowledge, of behavior-based elasticity estimators against true values across five sparsity levels, compared with econometric, gradient-boosting and recurrent baselines.
+\item A leakage-safe \emph{price-change episode} formulation: inputs use only behavior before a price change, labels only the response after it, and data are split by product.
+\item A sparse-data label that blends a market-normalized sales response with a calibrated funnel \emph{demand score} and shrinks low-volume estimates toward category means.
+\item A multi-task Transformer encoder with continuous-time encoding that outputs an elasticity score, a class and an uncertainty interval, coupled to a guarded pricing rule.
+\item An evaluation against \emph{known} elasticities on a behavioral funnel simulator at five sparsity levels, with econometric, gradient-boosting and recurrent baselines.
 \end{enumerate}
-Code, simulator and experiment scripts are released for reproducibility.
-
-Section~\ref{sec:related} surveys prior work and Section~\ref{sec:problem} states the estimation task. The framework is presented in Section~\ref{sec:method}, the experimental design in Section~\ref{sec:setup} and the findings in Section~\ref{sec:results}; Section~\ref{sec:conclusion} closes the paper.
+Section~\ref{sec:related} surveys prior work and Section~\ref{sec:problem} states the task. Section~\ref{sec:method} presents the framework, Section~\ref{sec:setup} the experimental design and Section~\ref{sec:results} the findings; Section~\ref{sec:conclusion} concludes.
 
 \section{Related Work}\label{sec:related}
-\subsection{Price elasticity and dynamic pricing}
-Revenue-management theory treats demand as a function of price and optimizes price under that function \cite{talluri2004theory}. Learning-and-earning approaches estimate the demand function while pricing, using bandits or Thompson sampling \cite{misra2019dynamic,ganti2018thompson}; a survey is given in \cite{denboer2015dynamic}. Ferreira \emph{et al.} \cite{ferreira2016analytics} combined regression-tree demand forecasts with price optimization for an online retailer with many new products, but relied on sales of similar past products. Observational price variation is confounded, since retailers cut prices during high-demand events; debiased machine learning \cite{chernozhukov2018double} addresses this for well-identified treatment effects. Under constant elasticity $\varepsilon>1$ the profit-maximising price follows the Lerner rule $p^*=c\,\varepsilon/(\varepsilon-1)$ \cite{lerner1934concept}.
+\subsection{Elasticity estimation and dynamic pricing}
+Learning-and-earning methods estimate demand while pricing, using bandit experiments \cite{misra2019dynamic}; a survey is given in \cite{denboer2015dynamic}. Ferreira \emph{et al.} \cite{ferreira2016analytics} priced new products from demand forecasts built on sales of similar past products. Observational price variation is confounded because retailers discount during high-demand events; debiased machine learning \cite{chernozhukov2018double} addresses this for well-identified effects. Recent work estimates elasticity with neural networks: Safonov \cite{safonov2024neural} reports better price parameters than econometric estimators under low price variation, Bach \emph{et al.} \cite{bach2025adventures} use transformer product embeddings as elasticity modifiers estimated from sales ranks, and Garg \emph{et al.} \cite{garg2026monodense} propose a monotonic network for item-level elasticity from transactions. All of these learn from sales, quantities or sales ranks.
 
-\subsection{Sequence models for pricing and demand}
-Recurrent neural networks (RNNs) such as long short-term memory (LSTM) \cite{hochreiter1997long} and the gated recurrent unit (GRU) \cite{cho2014learning} model temporal dependence and were used for pricing by Guo and Zhang \cite{guo2025dynamic}. Transformers \cite{vaswani2017attention} replace recurrence with self-attention and have been adapted to forecasting by the Temporal Fusion Transformer \cite{lim2021temporal} and Informer \cite{zhou2021informer}. Time2Vec \cite{kazemi2019time2vec} encodes continuous time and suits irregularly spaced events.
-
-\subsection{Machine learning for elasticity estimation}
-Several recent studies estimate elasticity with machine learning. Safonov \cite{safonov2024neural} models parametric demand with neural networks and reports more accurate price parameters than econometric estimators when price variation is low. Bach \emph{et al.} \cite{bach2025adventures} use transformer-based embeddings of product text and images as modifiers of elasticity in a debiased dynamic model estimated from sales ranks. Garg \emph{et al.} \cite{garg2026monodense} propose a monotonicity-constrained neural network for item-level elasticity from transaction data. All three learn from sales, quantities or sales ranks; none uses the pre-purchase funnel as its primary signal or evaluates estimates against known elasticities under controlled sparsity.
-
-\subsection{Behavioral sequences in e-commerce}
-Customer click, cart and purchase sequences are central to recommendation. BERT4Rec \cite{sun2019bert4rec} and the Behavior Sequence Transformer deployed at Alibaba \cite{chen2019behavior} showed that self-attention over behavior sequences captures user intent. Public clickstream datasets such as REES46 \cite{kechinov2020rees46} record views, cart additions, cart removals and purchases with the displayed price. Browsing data have also informed structural demand models. Amano \emph{et al.} \cite{amano2022flexible} infer consideration sets from product searches to recover elasticity matrices, and Mart\'{i}nez-de-Alb\'{e}niz \emph{et al.} \cite{martinez2020clickstream} model the shopping funnel hierarchically to forecast flash-sale demand and adjust prices. These approaches use behavior to fit parametric models of purchases. To our knowledge, sequence models over the pre-purchase funnel have not been used to estimate elasticity directly, and none of these studies evaluates elasticity estimates against known values under controlled sparsity.
+\subsection{Behavioral data and sequence models}
+Browsing data have informed structural demand models. Amano \emph{et al.} \cite{amano2022flexible} infer consideration sets from searches to recover elasticity matrices, and Mart\'{i}nez-de-Alb\'{e}niz \emph{et al.} \cite{martinez2020clickstream} model the shopping funnel hierarchically to forecast flash-sale demand and adjust prices. Self-attention over behavior sequences is effective in e-commerce recommendation \cite{chen2019behavior}, Transformers have been adapted to forecasting \cite{lim2021temporal}, and Time2Vec \cite{kazemi2019time2vec} encodes irregular time. Recurrent baselines are long short-term memory (LSTM) \cite{hochreiter1997long} and gated recurrent unit (GRU) \cite{cho2014learning} networks. To our knowledge, sequence models over the pre-purchase funnel have not been used to estimate elasticity directly, and none of these studies evaluates elasticity estimates against known values under controlled sparsity.
 
 \section{Problem Formulation}\label{sec:problem}
-Consider products $i=1,\dots,N$ in categories $g(i)\in\{1,\dots,G\}$, observed on days $t$. Product $i$ has price $p_{it}$ and daily funnel counts: views $v_{it}$, cart additions $c_{it}$, checkouts $k_{it}$, payment attempts $a_{it}$ and purchases $q_{it}$. We assume a constant-elasticity demand model
+Products $i=1,\dots,N$ in categories $g(i)$ are observed on days $t$, with price $p_{it}$ and daily counts of views $v_{it}$, cart additions $c_{it}$, checkouts $k_{it}$, payment attempts $a_{it}$ and purchases $q_{it}$. We assume constant-elasticity demand
 \begin{equation}
 \mathbb{E}[q_{it}] = A_i\, m_t \left(p_{it}/\bar p_i\right)^{-\varepsilon_i},
 \label{eq:demand}
 \end{equation}
-where $A_i$ is product popularity, $m_t$ a market-wide demand index (weekday, festival and trend effects), $\bar p_i$ a reference price and $\varepsilon_i\ge 0$ the elasticity magnitude to be estimated. We classify products as \emph{inelastic} if $\varepsilon_i<0.8$, \emph{neutral} if $0.8\le\varepsilon_i\le1.2$ and \emph{elastic} if $\varepsilon_i>1.2$. The neutral band around unit elasticity reflects that revenue is nearly flat in price there.
-
-\textbf{Sparse regime.} We are interested in products where $\sum_t q_{it}$ is small, so that $\varepsilon_i$ cannot be estimated reliably from (\ref{eq:demand}) using purchases alone, while upstream counts $v_{it}, c_{it}, k_{it}, a_{it}$ remain informative.
-
-\textbf{Price-change episodes.} Let $t_0$ be a day on which the price of product $i$ changes by $|\Delta\log p|\ge0.03$. Define the pre-segment $\mathcal{P}$ as the days at the old price immediately before $t_0$, and the post-segment $\mathcal{Q}$ as the days at the new price from $t_0$. Each segment is capped at $W=14$ days and must contain at least 5 days. Let
-$\Delta_e=\overline{\log p}_{\mathcal{Q}}-\overline{\log p}_{\mathcal{P}}$.
-An episode $e=(i,t_0)$ yields one learning example. The task is to learn $f$ such that
-\begin{equation}
-\hat\varepsilon_e = f\!\left(\mathcal{H}_{i,<t_0}\right),
-\end{equation}
-where $\mathcal{H}_{i,<t_0}$ is the behavioral and price history of product $i$ \emph{strictly before} $t_0$. The response after $t_0$ is used only to construct the label. Train, validation and test sets are disjoint sets of \emph{products}, so no product contributes history to one split and labels to another.
+with popularity $A_i$, market index $m_t$, reference price $\bar p_i$ and elasticity magnitude $\varepsilon_i\ge 0$. Products are \emph{inelastic} if $\varepsilon_i<0.8$, \emph{neutral} if $0.8\le\varepsilon_i\le1.2$ and \emph{elastic} otherwise. A price change of $|\Delta\log p|\ge0.03$ on day $t_0$ defines an episode $e=(i,t_0)$ with a pre-segment $\mathcal{P}$ and post-segment $\mathcal{Q}$ of constant price (5--14 days each) and $\Delta_e=\overline{\log p}_{\mathcal{Q}}-\overline{\log p}_{\mathcal{P}}$. We learn $\hat\varepsilon_e = f(\mathcal{H}_{i,<t_0})$ from the history strictly before $t_0$; the response after $t_0$ is used only for the label, and train, validation and test sets contain disjoint products.
 
 \section{Proposed Framework}\label{sec:method}
-Fig.~\ref{fig:arch} summarizes the framework: label construction (Section~\ref{sec:labels}), sequence encoding (Section~\ref{sec:model}), training (Section~\ref{sec:train}) and pricing (Section~\ref{sec:pricing}).
-
 \begin{figure*}[!t]
 \centering
 \input{figures/architecture.tex}
-\caption{Proposed framework. Behavior strictly before a price change forms a variable-length event sequence. A Transformer encoder with Time2Vec time encoding and a category/static summary token produces an elasticity score, a class and an uncertainty interval, which drive a guarded pricing rule. Labels are built only from the response after the change.}
+\caption{Proposed framework. Behavior before a price change forms a variable-length event sequence; a Transformer encoder with Time2Vec and a category/static summary token outputs an elasticity score, a class and an uncertainty interval for a guarded pricing rule. Labels use only the response after the change.}
 \label{fig:arch}
 \end{figure*}
+Fig.~\ref{fig:arch} summarizes the framework.
 
 \subsection{Label construction for sparse data}\label{sec:labels}
-\textbf{Market normalization.} To separate price effects from demand shocks that coincide with price changes, such as festival sales, counts are scaled by a market index
-\begin{equation}
-m_t=\frac{1+\sum_{i\in\mathcal{L}_t} v_{it}}{1+\sum_{i\in\mathcal{L}_t}\bar v_i}\Big/\,\overline{m},
-\end{equation}
-where $\mathcal{L}_t$ is the set of products live on day $t$ and $\bar v_i$ is the mean daily views of product $i$. Dividing by expected traffic of live products prevents new product launches from appearing as market growth. The exposure of a segment is $M_{\mathcal{S}}=\sum_{t\in\mathcal{S}} m_t$.
-
-\textbf{Sales response.} With pseudo-count $\alpha=0.5$, the purchase arc elasticity is
+To separate price effects from coinciding demand shocks such as festival sales, counts are scaled by a market index $m_t=\big(1+\sum_{i\in\mathcal{L}_t} v_{it}\big)/\big(1+\sum_{i\in\mathcal{L}_t}\bar v_i\big)$, normalized to mean one, where $\mathcal{L}_t$ is the set of products live on day $t$; this prevents product launches from appearing as market growth. With segment exposure $M_{\mathcal{S}}=\sum_{t\in\mathcal{S}} m_t$ and pseudo-count $\alpha=0.5$, the purchase arc elasticity is
 \begin{equation}
 \hat\varepsilon^{q}_e=-\frac{1}{\Delta_e}\left[\log\frac{Q^{q}_{\mathcal{Q}}+\alpha}{M_{\mathcal{Q}}}-\log\frac{Q^{q}_{\mathcal{P}}+\alpha}{M_{\mathcal{P}}}\right],
 \end{equation}
-where $Q^{q}_{\mathcal{S}}$ is total purchases in segment $\mathcal{S}$. It is unbiased with enough sales but very noisy, and biased toward zero, when sales are sparse.
-
-\textbf{Behavioral demand score.} We define a funnel-weighted demand score
+where $Q^{q}_{\mathcal{S}}$ is total purchases in segment $\mathcal{S}$. It is noisy, and biased toward zero, when sales are sparse. We therefore also compute $\hat\varepsilon^{D}_e$ from the funnel demand score $D_{it}=v_{it}+3c_{it}+6k_{it}+10q_{it}$. Because upstream stages carry only part of the price response, it is rescaled by $\gamma=\sum_e \Delta_e^2\hat\varepsilon^{q}_e\hat\varepsilon^{D}_e/\sum_e \Delta_e^2(\hat\varepsilon^{D}_e)^2$, fitted on training episodes with at least 30 purchases. The two are blended by sales reliability $r_e=N^q_e/(N^q_e+20)$, where $N^q_e$ is the episode's purchase count, giving $\tilde\varepsilon_e=r_e\hat\varepsilon^{q}_e+(1-r_e)\gamma\hat\varepsilon^{D}_e$. Low-volume estimates are then shrunk toward the training category mean $\mu_g$ \cite{efron1975data}:
 \begin{equation}
-D_{it}=v_{it}+3c_{it}+6k_{it}+10q_{it},
+y_e=\operatorname{clip}_{[0,4]}\!\left(s_e\tilde\varepsilon_e+(1-s_e)\mu_{g(i)}\right),\quad s_e=\frac{N^D_e}{N^D_e+150},
 \end{equation}
-whose weights increase with proximity to purchase, and compute $\hat\varepsilon^{D}_e$ analogously. Because upstream stages carry only part of the price response, $\hat\varepsilon^{D}$ is on a smaller scale than $\hat\varepsilon^{q}$. A calibration factor is fitted on training episodes with at least 30 purchases by weighted least squares through the origin:
-\begin{equation}
-\gamma=\frac{\sum_e \Delta_e^2\,\hat\varepsilon^{q}_e\hat\varepsilon^{D}_e}{\sum_e \Delta_e^2\,(\hat\varepsilon^{D}_e)^2}.
-\end{equation}
-
-\textbf{Blending and shrinkage.} The two estimates are blended according to sales reliability $r_e=N^q_e/(N^q_e+\kappa)$, where $N^q_e$ is the number of purchases in the episode and $\kappa=20$:
-$\tilde\varepsilon_e=r_e\hat\varepsilon^{q}_e+(1-r_e)\gamma\hat\varepsilon^{D}_e$.
-Low-volume estimates are then shrunk toward the category mean $\mu_{g}$ computed on training episodes \cite{efron1975data}:
-\begin{equation}
-y_e=\operatorname{clip}_{[0,4]}\!\left(s_e\tilde\varepsilon_e+(1-s_e)\mu_{g(i)}\right),\quad s_e=\frac{N^D_e}{N^D_e+\tau},
-\end{equation}
-with $N^D_e$ the episode's total demand score and $\tau=150$. All constants ($\gamma$, $\mu_g$) are fitted on training products only. Each example also receives a weight $\omega_e=\operatorname{clip}(|\Delta_e|/0.1,\,0.3,\,2)$, because larger price moves carry more information.
+with $N^D_e$ the episode's total demand score. Examples are weighted by $\omega_e=\operatorname{clip}(|\Delta_e|/0.1,\,0.3,\,2)$.
 
 \subsection{Behavioral sequence encoder}\label{sec:model}
-\textbf{Event-day sequences.} From $\mathcal{H}_{i,<t_0}$ we keep only \emph{event days}, meaning days with any funnel activity or a price move, and retain the most recent $L\le48$. This yields variable-length, irregularly spaced sequences, short for sparse products. Each step $j$ has an 18-dimensional feature vector $\mathbf{x}_j$: log counts of all funnel stages, cart and purchase conversion rates, log price relative to the current price, price change since the previous step, log market index, festival flag, weekday (sine/cosine), log gap since the previous event, an indicator of whether checkout/payment signals are available, days before $t_0$, and the market-normalized log demand score. Features are standardized with training statistics.
+From the history we keep the most recent $L\le48$ \emph{event days} (days with activity or a price move), giving variable-length, irregular sequences. Each step has 18 features: log funnel counts, conversion rates, relative log price and its change, log market index, festival and weekday indicators, gap since the previous event, a flag for whether checkout/payment signals exist, days before $t_0$ and the normalized demand score. Time is encoded with Time2Vec \cite{kazemi2019time2vec}, $\operatorname{t2v}(\delta)=[\omega_0\delta+\phi_0,\ \sin(\boldsymbol{\omega}\delta+\boldsymbol{\phi})]\in\mathbb{R}^{8}$, for $\delta$ days before $t_0$, concatenated with a linear projection of the features ($d=64$). A summary token combining a category embedding and static features (current price, history length, product age) is prepended; it gathers evidence through self-attention and falls back to category knowledge for short histories. Two pre-norm encoder blocks with four heads, feed-forward width 128 and padding masks follow. The final summary state feeds a regression head $\hat\varepsilon=\operatorname{softplus}(\cdot)\ge0$ and a three-class head.
 
-\textbf{Time encoding.} Positions are irregular, so instead of fixed positional encodings we use Time2Vec \cite{kazemi2019time2vec} on $\delta_j$, the days before $t_0$:
+\subsection{Training and pricing}\label{sec:train}
+The loss combines Huber regression and cross-entropy (CE) on the label's class:
 \begin{equation}
-\operatorname{t2v}(\delta)=\left[\omega_0\delta+\phi_0,\ \sin(\boldsymbol{\omega}\delta+\boldsymbol{\phi})\right]\in\mathbb{R}^{8}.
+\mathcal{L}=\frac{\sum_e\omega_e\left[\operatorname{Huber}_{0.5}(\hat\varepsilon_e,y_e)+0.3\,\operatorname{CE}(\boldsymbol\ell_e,\operatorname{cls}(y_e))\right]}{\sum_e\omega_e}.
 \end{equation}
-Token embeddings are $\mathbf{h}_j=[\mathbf{W}_x\mathbf{x}_j;\ \operatorname{t2v}(\delta_j)]\in\mathbb{R}^{d}$ with $d=64$.
+We use AdamW \cite{loshchilov2019decoupled} with a one-cycle schedule and early stopping on validation error against \emph{labels}, never ground truth. At inference, $T=15$ Monte Carlo dropout passes \cite{gal2016dropout} give $\hat\varepsilon$ and $\hat\sigma$.
 
-\textbf{Summary token.} A learned token $\mathbf{h}_0=\mathbf{u}+\mathbf{E}_{g(i)}+\mathbf{W}_s\mathbf{s}_i$ is prepended. It combines a category embedding $\mathbf{E}_{g}$ and static features $\mathbf{s}_i$ (log current price, log history length, product age). Through self-attention it aggregates evidence from the history, and it falls back to category knowledge when the history is short.
-
-\textbf{Encoder.} $B=2$ pre-norm Transformer blocks with $H=4$ heads and feed-forward width 128 are applied:
-\begin{align}
-\mathbf{Z}'&=\mathbf{Z}+\operatorname{MHA}(\operatorname{LN}(\mathbf{Z});\mathbf{M}),\\
-\mathbf{Z}''&=\mathbf{Z}'+\operatorname{FFN}(\operatorname{LN}(\mathbf{Z}')),
-\end{align}
-where $\operatorname{LN}$ is layer normalization, $\operatorname{MHA}$ is multi-head self-attention, $\operatorname{FFN}$ is a two-layer feed-forward network with GELU activation, and $\mathbf{M}$ masks padded positions. Within each head,
-$\operatorname{Attn}(\mathbf{Q},\mathbf{K},\mathbf{V})=\operatorname{softmax}\!\big(\mathbf{Q}\mathbf{K}^\top/\sqrt{d/H}+\mathbf{M}\big)\mathbf{V}$.
-The attention weights from the summary token to each event day are retained for explanation.
-
-\textbf{Multi-task heads.} The final summary state $\mathbf{z}$ feeds two multilayer-perceptron (MLP) heads: a regression head $\hat\varepsilon=\operatorname{softplus}(\operatorname{MLP}_r(\mathbf{z}))\ge0$ and a classification head with logits $\boldsymbol{\ell}=\operatorname{MLP}_c(\mathbf{z})\in\mathbb{R}^3$.
-
-\subsection{Training objective}\label{sec:train}
-The loss is a weighted sum of a Huber regression loss and the cross-entropy (CE) over the class of the label:
-\begin{equation}
-\mathcal{L}=\frac{\sum_e\omega_e\left[\operatorname{Huber}_{0.5}(\hat\varepsilon_e,y_e)+\lambda\operatorname{CE}(\boldsymbol\ell_e,\operatorname{cls}(y_e))\right]}{\sum_e\omega_e},
-\end{equation}
-with $\lambda=0.3$. The Huber loss limits the influence of the heavy-tailed label noise that sparse data produce. Optimization uses AdamW \cite{loshchilov2019decoupled} with a one-cycle learning-rate schedule and early stopping on validation error measured against \emph{labels}, never ground truth, so model selection mirrors a real deployment.
-
-\textbf{Uncertainty.} At inference, dropout is kept active and $T=15$ stochastic passes give a mean $\hat\varepsilon$ and standard deviation $\hat\sigma$ (Monte-Carlo dropout \cite{gal2016dropout}).
-
-\subsection{Guarded pricing rule}\label{sec:pricing}
-Under (\ref{eq:demand}), revenue scales as $p^{1-\varepsilon}$. The rule therefore lowers the price by one step $\beta=10\%$ for elastic products and raises it by $\beta$ for inelastic products. It \emph{holds} the price when the product is neutral, or when the recommended direction at $\hat\varepsilon-z\hat\sigma$ and at $\hat\varepsilon+z\hat\sigma$ disagree ($z=1$). Prices are never set below $c_i(1+0.1)$, where $c_i$ is unit cost. A profit variant moves one step toward the Lerner price $c_i\hat\varepsilon/(\hat\varepsilon-1)$ \cite{lerner1934concept}.
+\label{sec:pricing}Under (\ref{eq:demand}), revenue scales as $p^{1-\varepsilon}$. The rule cuts the price by $10\%$ for elastic products, raises it by $10\%$ for inelastic ones, and holds it when the product is neutral or the directions implied by $\hat\varepsilon\pm\hat\sigma$ disagree. Prices never fall below 1.1 times unit cost. A profit variant steps toward the Lerner price $c_i\hat\varepsilon/(\hat\varepsilon-1)$ \cite{lerner1934concept}.
