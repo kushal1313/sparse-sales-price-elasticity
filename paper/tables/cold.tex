@@ -1,0 +1,11 @@
+\begin{table}[!t]\centering\caption{MAE on \emph{cold} test episodes (fewer than five purchases in the product's entire history before the price change).}\label{tab:cold}
+\resizebox{\columnwidth}{!}{\begin{tabular}{lccccc}\toprule
+ Model & 100\% ($n$=201) & 50\% ($n$=377) & 25\% ($n$=683) & 10\% ($n$=1172) & 5\% ($n$=1638) \\\midrule
+Category mean & 0.448 & 0.465 & 0.486 & 0.570 & 0.529 \\
+OLS on sales & 0.905 & 0.960 & 1.012 & 1.072 & 1.113 \\
+XGBoost & 0.454 & 0.506 & 0.507 & 0.575 & 0.525 \\
+LSTM & 0.421 & 0.425 & 0.466 & 0.521 & 0.505 \\
+GRU & 0.416 & \textbf{0.412} & 0.476 & 0.526 & 0.509 \\
+Transformer (ours) & \textbf{0.408} & 0.439 & \textbf{0.454} & \textbf{0.515} & \textbf{0.498} \\
+Transformer + pretrain & 0.438 & 0.446 & 0.455 & 0.530 & 0.511 \\
+\bottomrule\end{tabular}}\end{table}

@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+data/
+.pytest_cache/
+.venv/
+
+# local download archive (not part of the repo)
+*.zip
+
+# LaTeX build files
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/build/

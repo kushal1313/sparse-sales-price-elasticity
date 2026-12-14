@@ -1,0 +1,8 @@
+\begin{table}[!t]\centering\caption{Robustness over 3 training seeds (same data): mean $\pm$ s.d.}\label{tab:seeds}
+\resizebox{\columnwidth}{!}{\begin{tabular}{lcccc}\toprule
+ & \multicolumn{2}{c}{100\% traffic} & \multicolumn{2}{c}{10\% traffic} \\
+ Model & MAE & Macro-F1 & MAE & Macro-F1 \\\midrule
+LSTM & 0.373 $\pm$ 0.015 & 0.475 $\pm$ 0.021 & 0.451 $\pm$ 0.007 & 0.347 $\pm$ 0.015 \\
+GRU & 0.373 $\pm$ 0.005 & 0.486 $\pm$ 0.005 & 0.452 $\pm$ 0.009 & 0.348 $\pm$ 0.007 \\
+Transformer (ours) & 0.369 $\pm$ 0.007 & 0.489 $\pm$ 0.009 & 0.448 $\pm$ 0.013 & 0.364 $\pm$ 0.025 \\
+\bottomrule\end{tabular}}\end{table}

@@ -1,0 +1,13 @@
+\begin{table*}[!t]\centering\caption{Pricing backtest on test products under the true demand curves (revenue objective, one $\pm10\%$ step). Upl.: revenue uplift (\%) vs.\ keeping prices; Cap.: share of the oracle's uplift captured (\%); Harm: share of price moves that reduced revenue (\%).}\label{tab:pricing}
+\begin{tabular}{lccccccccc}\toprule
+ & \multicolumn{3}{c}{100\% traffic} & \multicolumn{3}{c}{10\% traffic} & \multicolumn{3}{c}{5\% traffic} \\
+ Model & Upl. & Cap. & Harm & Upl. & Cap. & Harm & Upl. & Cap. & Harm \\\midrule
+Category mean & 3.81 & 69 & 26 & 3.02 & 54 & 34 & 3.02 & 54 & 34 \\
+OLS on sales & 4.41 & 79 & 40 & 0.99 & 18 & 63 & 0.33 & 6 & 64 \\
+XGBoost & 4.67 & 84 & 10 & 3.33 & 60 & 32 & 3.06 & 55 & 32 \\
+LSTM & 4.60 & 83 & 15 & 3.40 & 61 & 27 & 2.69 & 49 & 29 \\
+GRU & 4.24 & 76 & 11 & 3.20 & 58 & 29 & 2.59 & 47 & 30 \\
+Transformer (ours) & 4.14 & 75 & 13 & 3.50 & 63 & 26 & 2.25 & 40 & 30 \\
+Transformer + pretrain & 4.00 & 72 & 9 & 3.72 & 67 & 25 & 1.76 & 32 & 29 \\
+Oracle (true $\varepsilon$) & 5.55 & 100 & 0 & 5.55 & 100 & 0 & 5.55 & 100 & 0 \\
+\bottomrule\end{tabular}\end{table*}

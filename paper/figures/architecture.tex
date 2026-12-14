@@ -1,0 +1,26 @@
+\begin{tikzpicture}[
+  font=\footnotesize, >=Stealth, node distance=4mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, inner sep=3pt, fill=#1},
+  box/.default=white]
+% history
+\node[box=blue!6, minimum width=30mm] (hist) {Behavior before $t_0$\\views, carts, checkouts,\\payment attempts, purchases,\\price, market index};
+\node[box=blue!6, minimum width=30mm, below=3mm of hist] (resp) {Response after $t_0$\\(label only)};
+\node[box=orange!10, right=6mm of resp, minimum width=34mm] (label) {Label builder\\sales + demand score,\\market norm., shrinkage};
+\node[box, right=6mm of hist, minimum width=26mm] (seq) {Event-day sequence\\$L\le48$, 18 features};
+\node[box, right=5mm of seq, minimum width=20mm] (emb) {Linear $\oplus$\\Time2Vec};
+\node[box=gray!8, above=3mm of emb, minimum width=20mm] (cls) {Summary token\\category + static};
+\node[box=blue!12, right=5mm of emb, minimum width=24mm, minimum height=16mm] (enc) {Transformer\\encoder\\$2\times$(MHA + FFN)\\padding mask};
+\node[box=green!10, right=5mm of enc, yshift=5mm, minimum width=22mm] (reg) {Elasticity $\hat\varepsilon\pm\hat\sigma$\\(MC dropout)};
+\node[box=green!10, right=5mm of enc, yshift=-6mm, minimum width=22mm] (cl) {Class\\inel./neut./elastic};
+\node[box=yellow!15, right=5mm of reg, yshift=-5.5mm, minimum width=22mm] (price) {Guarded\\pricing rule\\$\pm10\%$, hold if\\unsure};
+\draw[->] (hist) -- (seq);
+\draw[->] (seq) -- (emb);
+\draw[->] (emb) -- (enc);
+\draw[->] (cls) -| (enc);
+\draw[->] (enc.east) -- ++(2mm,0) |- (reg.west);
+\draw[->] (enc.east) -- ++(2mm,0) |- (cl.west);
+\draw[->] (reg.east) -- ++(1.5mm,0) |- (price.west);
+\draw[->] (cl.east) -- ++(1.5mm,0) |- (price.west);
+\draw[->] (resp) -- (label);
+\draw[->, dashed] (label.east) -| node[pos=0.25, below, font=\scriptsize]{Huber + CE loss (train only)} (enc.south);
+\end{tikzpicture}

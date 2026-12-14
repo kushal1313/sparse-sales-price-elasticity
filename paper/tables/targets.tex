@@ -1,0 +1,9 @@
+\begin{table}[!t]\centering\caption{Quality of training labels: MAE of each single-episode label definition against the true elasticity (all episodes).}\label{tab:targets}
+\resizebox{\columnwidth}{!}{\begin{tabular}{lccccc}\toprule
+ Label & 100\% & 50\% & 25\% & 10\% & 5\% \\\midrule
+Sales only, raw & 1.488 & 1.588 & 1.630 & 1.654 & 1.628 \\
+Sales, market-normalized & 1.374 & 1.497 & 1.563 & 1.601 & 1.582 \\
+Demand score (calibrated) & 1.254 & 1.369 & 1.486 & 1.639 & 1.663 \\
+Blend (sales + demand score) & 1.294 & 1.409 & 1.512 & 1.649 & 1.673 \\
+Blend + shrinkage (used) & 1.070 & 1.044 & 0.971 & 0.872 & 0.731 \\
+\bottomrule\end{tabular}}\end{table}

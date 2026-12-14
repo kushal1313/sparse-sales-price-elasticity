@@ -1,0 +1,111 @@
+{
+  "sparsity_levels": [
+    1.0,
+    0.5,
+    0.25,
+    0.1,
+    0.05
+  ],
+  "models": [
+    "category_mean",
+    "ols_sales",
+    "xgboost",
+    "lstm",
+    "gru",
+    "transformer",
+    "transformer_pt"
+  ],
+  "split": [
+    0.7,
+    0.15,
+    0.15
+  ],
+  "sim": {
+    "n_products": 2000,
+    "n_categories": 8,
+    "n_days": 150,
+    "seed": 42,
+    "sparsity": 1.0,
+    "views_median": 30.0,
+    "views_sigma": 1.2,
+    "view_to_cart": 0.08,
+    "cart_to_checkout": 0.45,
+    "checkout_to_attempt": 0.75,
+    "attempt_success": 0.88,
+    "cart_remove_rate": 0.5,
+    "stage_weights": [
+      0.25,
+      0.35,
+      0.2,
+      0.2
+    ],
+    "stage_weight_concentration": 20.0,
+    "category_elasticity_range": [
+      0.5,
+      2.2
+    ],
+    "product_elasticity_sd": 0.45,
+    "daily_shock_shape": 25.0,
+    "price_change_every": [
+      8,
+      20
+    ],
+    "price_change_size": [
+      0.05,
+      0.25
+    ],
+    "festival_windows": [
+      [
+        40,
+        46
+      ],
+      [
+        100,
+        106
+      ]
+    ],
+    "festival_lift": 1.8,
+    "festival_discount_prob": 0.7,
+    "festival_discount": [
+      0.1,
+      0.3
+    ],
+    "launch_fraction": 0.3
+  },
+  "episode": {
+    "window": 14,
+    "min_abs_dlogp": 0.03,
+    "min_segment": 5,
+    "max_history": 48,
+    "pseudo_count": 0.5,
+    "reliability_kappa": 20.0,
+    "shrink_tau": 150.0,
+    "calib_min_purchases": 30,
+    "target_clip": [
+      0.0,
+      4.0
+    ]
+  },
+  "train": {
+    "d_model": 64,
+    "n_heads": 4,
+    "n_layers": 2,
+    "ff_dim": 128,
+    "dropout": 0.1,
+    "rnn_hidden": 64,
+    "batch_size": 384,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "epochs": 14,
+    "patience": 4,
+    "cls_loss_weight": 0.3,
+    "mc_samples": 15,
+    "seed": 7,
+    "threads": 2
+  },
+  "pricing": {
+    "max_step": 0.1,
+    "min_margin": 0.1,
+    "uncertainty_z": 1.0
+  }
+}

@@ -1,0 +1,6 @@
+Single training runs can rank architectures by chance. We therefore retrained the three sequence models with two additional seeds (three in total, same data) at full and 10\% traffic (Table~\ref{tab:seeds}). We then compared seed-averaged per-episode errors with a paired product-level cluster bootstrap (Table~\ref{tab:tests}).
+
+The Transformer has the lowest mean MAE at both levels: $0.369\pm0.007$ at full traffic and $0.448\pm0.013$ at 10\% traffic, versus $0.373$ and $0.451$--$0.452$ for the RNNs. The differences are only about 0.004, however, and seed-to-seed variation is of the same size. A single LSTM run reached 0.356 at full traffic. Of the four Transformer--RNN comparisons, only the one against the GRU at full traffic has a confidence interval excluding zero ($p=0.044$), and it does not survive a Bonferroni correction for the six comparisons in Table~\ref{tab:tests} ($\alpha=0.008$). We conclude that \emph{the Transformer and the recurrent encoders perform equivalently} on this task within our experimental resolution. In contrast, the advantage of sequence learning over XGBoost under sparsity is large and significant: at 10\% traffic the Transformer's MAE is 0.074 lower ($p<0.002$), while at full traffic the two are indistinguishable ($p=0.84$).
+
+\input{tables/seeds.tex}
+\input{tables/tests.tex}
