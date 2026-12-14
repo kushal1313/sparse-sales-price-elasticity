@@ -14,8 +14,8 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from elasticity.inference import Predictor  # noqa: E402
 
-app = FastAPI(title="Behavioural Price Elasticity API",
-              description="Transformer-based elasticity estimation from customer behavioural signals.",
+app = FastAPI(title="Dynamic Price Elasticity API",
+              description="Transformer-based elasticity estimation from customer behavioral signals.",
               version="1.0.0")
 
 

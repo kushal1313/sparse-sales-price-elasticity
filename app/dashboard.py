@@ -15,7 +15,7 @@ from elasticity.config import ARTIFACTS, ELASTIC_MIN, INELASTIC_MAX  # noqa: E40
 from elasticity.inference import Predictor  # noqa: E402
 
 BLUE, ORANGE, AQUA, YELLOW, VIOLET, GREY = "#257de0", "#f47230", "#00b894", "#f2a600", "#6a4ce2", "#8a8a8a"
-st.set_page_config(page_title="Behavioural Price Elasticity", layout="wide")
+st.set_page_config(page_title="Dynamic Price Elasticity - Transformer", layout="wide")
 
 
 @st.cache_resource
@@ -31,7 +31,7 @@ def _layout(fig, title, ytitle, h=280):
     return fig
 
 
-st.title("Behavioural Price Elasticity — Transformer")
+st.title("Transformer-Based Dynamic Price Elasticity Modeling")
 st.caption("Estimates how price-sensitive each product is from views, carts, checkouts and payment attempts — "
            "built for products with too few sales for classic demand models.")
 
@@ -78,7 +78,7 @@ with tab1:
         f = go.Figure()
         for col, c in [("views", BLUE), ("carts", ORANGE), ("checkouts", AQUA), ("purchases", VIOLET)]:
             f.add_trace(go.Scatter(x=h.day, y=h[col], mode="lines", line=dict(color=c, width=2), name=col.title()))
-        st.plotly_chart(_layout(f, "Customer behaviour funnel (daily)", "Events"), width="stretch")
+        st.plotly_chart(_layout(f, "Customer behavior funnel (daily)", "Events"), width="stretch")
 
     a, b = st.columns(2)
     with a:
@@ -123,7 +123,7 @@ with tab3:
 **Pipeline**
 1. **Data** – REES46 clickstream (views, carts, purchases) + a calibrated simulator that adds checkout and payment
    signals and gives every product a known true elasticity (the answer key).
-2. **Episodes** – every price change is an experiment: behaviour *before* the change is the model input,
+2. **Episodes** – every price change is an experiment: behavior *before* the change is the model input,
    the response *after* it builds the label (no leakage; products split train/val/test).
 3. **Labels** – sales response blended with a funnel demand score, normalised by market traffic (festivals),
    and shrunk toward the category average when data is thin.
